@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lure — Honeypot Intelligence Platform</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bg: #030712;
+            --sidebar: #09090b;
+            --surface: rgba(24, 24, 27, 0.7);
+            --surface-hover: rgba(30, 30, 35, 0.9);
+            --border: rgba(39, 39, 42, 0.9);
+            --border-bright: rgba(63, 63, 70, 0.8);
+            --accent: #3b82f6;
+            --accent-dim: rgba(59, 130, 246, 0.15);
+            --accent-glow: rgba(59, 130, 246, 0.25);
+            --text: #f4f4f5;
+            --text-dim: #a1a1aa;
+            --text-muted: #52525b;
+            --red: #ef4444;
+            --red-dim: rgba(239, 68, 68, 0.15);
+            --green: #10b981;
+            --green-dim: rgba(16, 185, 129, 0.15);
+            --amber: #f59e0b;
+            --amber-dim: rgba(245, 158, 11, 0.15);
+            --purple: #8b5cf6;
+            --purple-dim: rgba(139, 92, 246, 0.15);
+            --mono: 'JetBrains Mono', monospace;
+            --sidebar-w: 260px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ── Sidebar ─────────────────────────────────────────────────── */
+        aside {
+            width: var(--sidebar-w);
+            background: var(--sidebar);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem 1.25rem;
+            position: fixed;
+            height: 100vh;
+            z-index: 100;
+            overflow-y: auto;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin-bottom: 2rem;
+            padding-bottom: 1.25rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: var(--red-dim);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        .logo-dot {
+            color: var(--red);
+        }
+
+        .nav-section {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            margin: 1.25rem 0 0.5rem 0.5rem;
+        }
+
+        nav {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            flex: 1;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            padding: 0.65rem 0.85rem;
+            border-radius: 8px;
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: all 0.15s ease;
+            position: relative;
+        }
+
+        .nav-item svg {
+            opacity: 0.7;
+            flex-shrink: 0;
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text);
+        }
+
+        .nav-item:hover svg {
+            opacity: 1;
+        }
+
+        .nav-item.active {
+            background: var(--accent-dim);
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .nav-item.active svg {
+            opacity: 1;
+        }
+
+        .nav-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 20%;
+            bottom: 20%;
+            width: 3px;
+            background: var(--accent);
+            border-radius: 0 2px 2px 0;
+        }
+
+        .sidebar-footer {
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .status-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+        }
+
+        .pulse {
+            width: 7px;
+            height: 7px;
+            background: var(--green);
+            border-radius: 50%;
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+            animation: pulse-green 2.5s infinite;
+            flex-shrink: 0;
+        }
+
+        @keyframes pulse-green {
+            0% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+            }
+
+            70% {
+                transform: scale(1);
+                box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
+            }
+
+            100% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+            }
+        }
+
+        #last-refresh {
+            font-family: var(--mono);
+            font-size: 0.67rem;
+            color: var(--text-muted);
+        }
+
+        /* ── Main ───────────────────────────────────────────────────── */
+        main {
+            flex: 1;
+            margin-left: var(--sidebar-w);
+            padding: 2rem 2.5rem;
+            max-width: calc(100% - var(--sidebar-w));
+        }
+
+        /* ── Header ─────────────────────────────────────────────────── */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 2rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .page-title h1 {
+            font-size: 1.65rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .page-title p {
+            color: var(--text-dim);
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+
+        .header-badges {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .badge {
+            padding: 0.25rem 0.65rem;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .badge-live {
+            background: var(--green-dim);
+            color: var(--green);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .badge-ssh {
+            background: var(--accent-dim);
+            color: var(--accent);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+
+        .badge-web {
+            background: var(--green-dim);
+            color: var(--green);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .badge-warn {
+            background: var(--red-dim);
+            color: var(--red);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        /* ── Metric Cards ───────────────────────────────────────────── */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card {
+            background: var(--surface);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.25rem;
+            transition: border-color 0.2s, transform 0.2s;
+        }
+
+        .card:hover {
+            border-color: var(--border-bright);
+            transform: translateY(-1px);
+        }
+
+        .metric-card {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .metric-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            border-radius: 12px 12px 0 0;
+        }
+
+        .mc-total::after {
+            background: linear-gradient(90deg, var(--red), var(--amber));
+        }
+
+        .mc-ips::after {
+            background: linear-gradient(90deg, var(--purple), var(--accent));
+        }
+
+        .mc-ssh::after {
+            background: linear-gradient(90deg, var(--accent), #60a5fa);
+        }
+
+        .mc-web::after {
+            background: linear-gradient(90deg, var(--green), #34d399);
+        }
+
+        .mc-epm::after {
+            background: linear-gradient(90deg, var(--amber), #fcd34d);
+        }
+
+        .mc-status::after {
+            background: linear-gradient(90deg, var(--text-muted), #71717a);
+        }
+
+        .metric-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            font-family: var(--mono);
+            line-height: 1;
+            margin-bottom: 0.4rem;
+        }
+
+        .metric-sub {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-family: var(--mono);
+        }
+
+        /* ── Charts Row ─────────────────────────────────────────────── */
+        .charts-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+        }
+
+        .panel-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .panel-meta {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-family: var(--mono);
+        }
+
+        .chart-wrap {
+            position: relative;
+            height: 200px;
+        }
+
+        /* ── Dashboard Grid ────────────────────────────────────────── */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 3fr 2fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        /* ── Table ──────────────────────────────────────────────────── */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            text-align: left;
+            font-size: 0.67rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 0.6rem 0.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 0.7rem 0.5rem;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.85rem;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.015);
+        }
+
+        .ip-mono {
+            font-family: var(--mono);
+            color: var(--accent);
+            font-size: 0.82rem;
+        }
+
+        .threat-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .threat-track {
+            flex: 1;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            overflow: hidden;
+            max-width: 80px;
+        }
+
+        .threat-fill {
+            height: 100%;
+            border-radius: 2px;
+            background: linear-gradient(90deg, var(--amber), var(--red));
+        }
+
+        /* ── Password Chart ─────────────────────────────────────────── */
+        .pw-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            margin-top: 0.5rem;
+        }
+
+        .pw-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.8rem;
+        }
+
+        .pw-label {
+            font-family: var(--mono);
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            width: 110px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .pw-track {
+            flex: 1;
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .pw-fill {
+            height: 100%;
+            border-radius: 3px;
+            background: var(--accent);
+            transition: width 0.6s ease;
+        }
+
+        .pw-count {
+            font-family: var(--mono);
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            width: 28px;
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        /* ── Event Stream ───────────────────────────────────────────── */
+        .event-stream {
+            overflow: hidden;
+        }
+
+        .event-header-row {
+            display: grid;
+            grid-template-columns: 130px 55px 130px 100px 1fr;
+            gap: 0.75rem;
+            padding: 0.5rem 0.75rem;
+            font-size: 0.63rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .event-item {
+            display: grid;
+            grid-template-columns: 130px 55px 130px 100px 1fr;
+            gap: 0.75rem;
+            padding: 0.6rem 0.75rem;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.82rem;
+            align-items: center;
+            font-family: var(--mono);
+            transition: background 0.1s;
+        }
+
+        .event-item:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .event-item:last-child {
+            border-bottom: none;
+        }
+
+        .event-ts {
+            color: var(--text-muted);
+            font-size: 0.76rem;
+        }
+
+        .event-ip {
+            color: var(--accent);
+            font-size: 0.78rem;
+        }
+
+        .ev-badge {
+            padding: 1px 7px;
+            border-radius: 4px;
+            font-size: 0.62rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            text-align: center;
+        }
+
+        .ev-ssh {
+            background: var(--accent-dim);
+            color: var(--accent);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+
+        .ev-web {
+            background: var(--green-dim);
+            color: var(--green);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .event-val {
+            color: var(--text-muted);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 0.76rem;
+        }
+
+        /* ── Fact Card ──────────────────────────────────────────────── */
+        .intel-card {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.06), rgba(16, 185, 129, 0.06));
+            border-color: rgba(59, 130, 246, 0.2);
+        }
+
+        #fact-text {
+            font-size: 0.875rem;
+            font-style: italic;
+            color: var(--text-dim);
+            line-height: 1.6;
+            min-height: 60px;
+            transition: opacity 0.4s ease;
+        }
+
+        /* ── Pulse Animation for New Events ─────────────────────────── */
+        @keyframes row-pulse {
+            0% {
+                background: var(--accent-dim);
+            }
+
+            100% {
+                background: transparent;
+            }
+        }
+
+        .event-new {
+            animation: row-pulse 2s ease-out;
+        }
+
+        /* ── Stat Row ───────────────────────────────────────────────── */
+        .stat-row {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-top: 0.75rem;
+        }
+
+        .stat-chip {
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-family: var(--mono);
+        }
+
+        .chip-blue {
+            background: var(--accent-dim);
+            color: var(--accent);
+        }
+
+        .chip-green {
+            background: var(--green-dim);
+            color: var(--green);
+        }
+
+        .chip-amber {
+            background: var(--amber-dim);
+            color: var(--amber);
+        }
+
+        .chip-red {
+            background: var(--red-dim);
+            color: var(--red);
+        }
+
+        /* ── Skeleton ───────────────────────────────────────────────── */
+        @keyframes shimmer {
+            0% {
+                background-position: -400px 0;
+            }
+
+            100% {
+                background-position: 400px 0;
+            }
+        }
+
+        .skeleton {
+            background: linear-gradient(90deg, var(--border) 25%, rgba(63, 63, 70, 0.3) 50%, var(--border) 75%);
+            background-size: 400px 100%;
+            animation: shimmer 1.4s infinite;
+            border-radius: 4px;
+        }
+
+        /* ── Empty State ─────────────────────────────────────────────── */
+        .empty-state {
+            text-align: center;
+            padding: 2.5rem 1rem;
+            color: var(--text-muted);
+        }
+
+        .empty-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            opacity: 0.4;
+        }
+
+        .empty-text {
+            font-size: 0.85rem;
+        }
+
+        /* ── Scrollbar ──────────────────────────────────────────────── */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-bright);
+            border-radius: 3px;
+        }
+
+        /* ── Responsive ─────────────────────────────────────────────── */
+        @media (max-width: 1280px) {
+            .metrics-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 1024px) {
+            :root {
+                --sidebar-w: 72px;
+            }
+
+            .logo span,
+            .nav-item span,
+            .nav-section,
+            .sidebar-footer span {
+                display: none;
+            }
+
+            .logo {
+                justify-content: center;
+                gap: 0;
+            }
+
+            .nav-item {
+                justify-content: center;
+                padding: 0.75rem;
+            }
+
+            .nav-item::before {
+                display: none;
+            }
+
+            .charts-row {
+                grid-template-columns: 1fr;
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <aside>
+        <div class="logo">
+            <div class="logo-icon">🕷</div>
+            <span>LURE<span class="logo-dot">.</span></span>
+        </div>
+
+        <nav>
+            <div class="nav-section">Core</div>
+
+            <a href="/" class="nav-item active">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7" />
+                    <rect x="14" y="3" width="7" height="7" />
+                    <rect x="14" y="14" width="7" height="7" />
+                    <rect x="3" y="14" width="7" height="7" />
+                </svg>
+                <span>Overview</span>
+            </a>
+
+            <div class="nav-section">Analytics</div>
+
+            <a href="/stats/ssh" class="nav-item">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="2" width="20" height="8" rx="2" />
+                    <rect x="2" y="14" width="20" height="8" rx="2" />
+                    <line x1="6" y1="6" x2="6.01" y2="6" />
+                    <line x1="6" y1="18" x2="6.01" y2="18" />
+                </svg>
+                <span>SSH Intelligence</span>
+            </a>
+
+            <a href="/stats/http" class="nav-item">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="2" y1="12" x2="22" y2="12" />
+                    <path
+                        d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                </svg>
+                <span>Web Intelligence</span>
+            </a>
+
+            <a href="/logs" class="nav-item">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="16" y1="13" x2="8" y2="13" />
+                    <line x1="16" y1="17" x2="8" y2="17" />
+                    <polyline points="10 9 9 9 8 9" />
+                </svg>
+                <span>Log Explorer</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="status-row">
+                <div class="pulse"></div><span>Sensors Active</span>
+            </div>
+            <div id="last-refresh" class="status-row">Refreshing...</div>
+        </div>
+    </aside>
+
+    <main>
+        <div class="page-header">
+            <div class="page-title">
+                <h1>Honeypot Intelligence</h1>
+                <p>Real-time threat actor analysis across all deception surfaces</p>
+            </div>
+            <div class="header-badges">
+                <span class="badge badge-live">● Live</span>
+                <span class="badge badge-ssh">SSH :2222</span>
+                <span class="badge badge-web">HTTP :8080</span>
+            </div>
+        </div>
+
+        <!-- Metrics Row -->
+        <section class="metrics-grid">
+            <div class="card metric-card mc-total">
+                <div class="metric-label">Total Deception Hits</div>
+                <div class="metric-value" id="m-total">—</div>
+                <div class="metric-sub" id="m-epm">— evt/min</div>
+            </div>
+            <div class="card metric-card mc-ips">
+                <div class="metric-label">Identified Threat IPs</div>
+                <div class="metric-value" id="m-ips">—</div>
+                <div class="metric-sub">unique sources</div>
+            </div>
+            <div class="card metric-card mc-ssh">
+                <div class="metric-label">SSH Attempts</div>
+                <div class="metric-value" id="m-ssh">—</div>
+                <div class="metric-sub">brute-force + post-auth</div>
+            </div>
+            <div class="card metric-card mc-web">
+                <div class="metric-label">HTTP Probes</div>
+                <div class="metric-value" id="m-web">—</div>
+                <div class="metric-sub">login + recon + paths</div>
+            </div>
+            <div class="card metric-card mc-epm">
+                <div class="metric-label">Log File Size</div>
+                <div class="metric-value" id="m-logsize">—</div>
+                <div class="metric-sub">KB captured</div>
+            </div>
+            <div class="card metric-card mc-status">
+                <div class="metric-label">Sensor Uptime</div>
+                <div class="metric-value" id="m-uptime">—</div>
+                <div class="metric-sub">dashboard runtime</div>
+            </div>
+        </section>
+
+        <!-- Charts Row -->
+        <div class="charts-row">
+            <div class="card">
+                <div class="panel-header">
+                    <span class="panel-title">Vector Distribution</span>
+                    <span class="panel-meta">SSH vs HTTP ratio</span>
+                </div>
+                <div class="chart-wrap">
+                    <canvas id="vector-chart"></canvas>
+                </div>
+            </div>
+
+            <div class="card" style="border-color: var(--accent);">
+                <div class="panel-header">
+                    <span class="panel-title" style="color: var(--accent);">Live Pulse (1s Windows)</span>
+                    <span class="pulse" style="margin-left: 0.5rem;"></span>
+                    <span class="panel-meta" id="pulse-range">last 60s</span>
+                </div>
+                <div class="chart-wrap">
+                    <canvas id="pulse-chart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="card intel-card" style="margin-bottom: 1.5rem;">
+            <div class="panel-header">
+                <span class="panel-title">Threat Intel</span>
+                <span class="panel-meta">auto-cycle</span>
+            </div>
+            <p id="fact-text">Analyzing threat actor behavior across live deception surfaces…</p>
+            <div class="stat-row" id="intel-chips"></div>
+        </div>
+
+        <!-- Attackers + Passwords -->
+        <div class="dashboard-grid">
+            <div class="card">
+                <div class="panel-header">
+                    <span class="panel-title">Top Threat Actors</span>
+                    <span class="panel-meta">by threat score</span>
+                </div>
+                <div id="attackers-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Source IP</th>
+                                <th style="text-align:center">Total</th>
+                                <th style="text-align:center">SSH</th>
+                                <th style="text-align:center">Web</th>
+                                <th>Threat Score</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attackers-body">
+                            <tr>
+                                <td colspan="5">
+                                    <div class="skeleton" style="height:14px;margin:8px 0"></div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="panel-header">
+                    <span class="panel-title">Top Attempted Passwords</span>
+                    <span class="panel-meta">frequency bars</span>
+                </div>
+                <div class="pw-list" id="pw-list"></div>
+            </div>
+        </div>
+
+        <!-- Live Stream -->
+        <div class="card event-stream">
+            <div class="panel-header" style="margin-bottom:0.75rem">
+                <span class="panel-title">Live Signal Stream</span>
+                <span class="panel-meta">last 50 events</span>
+            </div>
+            <div class="event-header-row">
+                <span>Time (UTC)</span>
+                <span>Vector</span>
+                <span>Source IP</span>
+                <span>User</span>
+                <span>Payload / Path</span>
+            </div>
+            <div id="event-body"></div>
+        </div>
+    </main>
+
+    <script>
+        // ── Cyber Intel Facts ────────────────────────────────────────────────────
+        const facts = [
+            "SSH brute-force attacks often originate from compromised IoT devices, forming massive distributed botnets that fire thousands of credentials per hour.",
+            "Credential stuffing uses automated tools to test billions of leaked username/password pairs. Over 80% of data breaches involve stolen credentials.",
+            "SQL Injection (SQLi) remains the #1 web vulnerability exploited in the wild. A single unfiltered input field can expose entire databases.",
+            "Directory traversal probes (LFI/RFI) target paths like /etc/passwd, .env, and config files. Automated scanners test hundreds of patterns per second.",
+            "Modern honeypots deploy 'Honeytokens' — fake credentials and API keys embedded in decoy configs that silently alert when extracted and used.",
+            "Most internet-connected IPs are scanned within 60 seconds of becoming reachable. Shodan and Censys index the entire IPv4 space routinely.",
+            "Post-auth command sequences often reveal the attacker's true intent: reconnaissance commands like `id`, `uname -a`, and `cat /etc/passwd` are near-universal.",
+            "Attackers frequently probe cloud metadata endpoints (169.254.169.254) to steal IAM credentials and pivot to cloud infrastructure.",
+            "RockYou wordlist (14M+ passwords) is the most commonly used dictionary for SSH brute-force. `password123` and `123456` remain top entries.",
+            "Honeypot data shows coordinated attack waves: the same credential list hits hundreds of IPs within minutes, indicating botnet coordination.",
+        ];
+        let factIdx = 0;
+
+        function rotateFact() {
+            factIdx = (factIdx + 1) % facts.length;
+            const el = document.getElementById('fact-text');
+            el.style.opacity = 0;
+            setTimeout(() => { el.textContent = facts[factIdx]; el.style.opacity = 1; }, 350);
+        }
+        setInterval(rotateFact, 9000);
+
+        // ── Chart.js defaults ────────────────────────────────────────────────────
+        Chart.defaults.color = '#52525b';
+        Chart.defaults.font.family = "'JetBrains Mono', monospace";
+        Chart.defaults.font.size = 10;
+
+
+        const vectorCtx = document.getElementById('vector-chart').getContext('2d');
+        const vectorChart = new Chart(vectorCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['SSH Attacks', 'Web Attacks'],
+                datasets: [{
+                    data: [0, 0],
+                    backgroundColor: ['#3b82f6', '#10b981'],
+                    borderWidth: 0,
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '65%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { boxWidth: 10, padding: 20, color: '#a1a1aa' }
+                    }
+                }
+            }
+        });
+
+        const pulseCtx = document.getElementById('pulse-chart').getContext('2d');
+        const pulseChart = new Chart(pulseCtx, {
+            type: 'bar',
+            data: {
+                labels: [],
+                datasets: [
+                    {
+                        label: 'SSH',
+                        data: [],
+                        backgroundColor: '#3b82f6',
+                        borderRadius: 2,
+                    },
+                    {
+                        label: 'HTTP',
+                        data: [],
+                        backgroundColor: '#10b981',
+                        borderRadius: 2,
+                    },
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 400 },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { enabled: true }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { display: false },
+                    },
+                    y: {
+                        grid: { color: 'rgba(39,39,42,0.3)' },
+                        ticks: { color: '#52525b' },
+                        beginAtZero: true,
+                    }
+                }
+            }
+        });
+
+        // ── Helpers ──────────────────────────────────────────────────────────────
+        function formatUptime(s) {
+            const h = Math.floor(s / 3600);
+            const m = Math.floor((s % 3600) / 60);
+            const sec = s % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+        }
+
+        function formatHour(iso) {
+            // "YYYY-MM-DDTHH" → "MM-DD HH:00"
+            const parts = iso.split('T');
+            if (parts.length === 2) return parts[0].slice(5) + ' ' + parts[1] + ':00';
+            return iso;
+        }
+
+        // ── Refresh ──────────────────────────────────────────────────────────────
+        let lastSeenTimestamp = "";
+
+        async function refresh() {
+            try {
+                const res = await fetch('/api/data');
+                if (!res.ok) return;
+                const data = await res.json();
+
+                // Metrics
+                document.getElementById('m-total').textContent = (data.metrics.total || 0).toLocaleString();
+                document.getElementById('m-ips').textContent = (data.metrics.unique_ips || 0).toLocaleString();
+                document.getElementById('m-ssh').textContent = (data.metrics.ssh_hits || 0).toLocaleString();
+                document.getElementById('m-web').textContent = (data.metrics.web_hits || 0).toLocaleString();
+                document.getElementById('m-logsize').textContent = data.metrics.log_size_kb || 0;
+                document.getElementById('m-uptime').textContent = formatUptime(data.metrics.uptime_s || 0);
+                document.getElementById('m-epm').textContent = `${data.metrics.epm || 0} evt/min`;
+
+                // Intel chips
+                document.getElementById('intel-chips').innerHTML = [
+                    `<span class="stat-chip chip-blue">SSH ${data.metrics.ssh_hits || 0}</span>`,
+                    `<span class="stat-chip chip-green">HTTP ${data.metrics.web_hits || 0}</span>`,
+                    `<span class="stat-chip chip-amber">IPs ${data.metrics.unique_ips || 0}</span>`,
+                    `<span class="stat-chip chip-red">EPM ${data.metrics.epm || 0}</span>`,
+                ].join('');
+
+
+                // Live Pulse chart (1s buckets)
+                const pulseData = data.timeline_live || [];
+                if (pulseData.length > 0) {
+                    pulseChart.data.labels = pulseData.map(t => t.timestamp.slice(17, 19));
+                    pulseChart.data.datasets[0].data = pulseData.map(t => t.ssh);
+                    pulseChart.data.datasets[1].data = pulseData.map(t => t.http);
+                    pulseChart.update('none'); // Instant update for video
+                }
+
+                // Vector chart update
+                vectorChart.data.datasets[0].data = [data.metrics.ssh_hits || 0, data.metrics.web_hits || 0];
+                vectorChart.update();
+
+                // Attackers table
+                const attackers = data.top_attackers || [];
+                const maxScore = Math.max(...(attackers.map(a => a.threat_score || 1)), 1);
+                const aBody = document.getElementById('attackers-body');
+                if (attackers.length === 0) {
+                    aBody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="empty-icon">🛡</div><div class="empty-text">No threats captured yet.</div></div></td></tr>`;
+                } else {
+                    aBody.innerHTML = attackers.map(a => {
+                        const pct = Math.round((a.threat_score / maxScore) * 100);
+                        const color = pct > 75 ? 'var(--red)' : pct > 40 ? 'var(--amber)' : 'var(--accent)';
+                        return `<tr>
+                        <td class="ip-mono">${a.ip}</td>
+                        <td style="text-align:center;font-family:var(--mono);font-weight:600">${a.total}</td>
+                        <td style="text-align:center;font-family:var(--mono);color:var(--accent)">${a.ssh_hits}</td>
+                        <td style="text-align:center;font-family:var(--mono);color:var(--green)">${a.web_hits}</td>
+                        <td>
+                            <div class="threat-bar">
+                                <div class="threat-track"><div class="threat-fill" style="width:${pct}%;background:${color}"></div></div>
+                                <span style="font-family:var(--mono);font-size:0.72rem;color:${color}">${a.threat_score}</span>
+                            </div>
+                        </td>
+                    </tr>`;
+                    }).join('');
+                }
+
+                // Password bars
+                const pwData = data.password_chart || [];
+                const pwList = document.getElementById('pw-list');
+                if (pwData.length > 0) {
+                    const maxPw = pwData[0].count || 1;
+                    pwList.innerHTML = pwData.slice(0, 12).map(p => {
+                        const pct = Math.round((p.count / maxPw) * 100);
+                        return `<div class="pw-row">
+                        <div class="pw-label">${p.password || '(empty)'}</div>
+                        <div class="pw-track"><div class="pw-fill" style="width:${pct}%"></div></div>
+                        <div class="pw-count">${p.count}</div>
+                    </div>`;
+                    }).join('');
+                } else {
+                    pwList.innerHTML = `<div class="empty-state"><div class="empty-icon">🔒</div><div class="empty-text">No credentials captured yet.</div></div>`;
+                }
+
+                // Event stream — Append new items with animation
+                const events = data.recent_events || [];
+                const eBody = document.getElementById('event-body');
+                if (events.length === 0) {
+                    if (!eBody.innerHTML.includes("Waiting")) {
+                        eBody.innerHTML = `<div class="empty-state"><div class="empty-icon">📡</div><div class="empty-text">Waiting for signals…</div></div>`;
+                    }
+                } else {
+                    // Check if we have new events
+                    const latest = events[0].timestamp;
+                    if (latest !== lastSeenTimestamp) {
+                        eBody.innerHTML = events.map(e => {
+                            const ts = (e.timestamp || '').replace('T', ' ').slice(0, 19);
+                            const isSSH = e.service === 'SSH';
+                            const payload = e.password || e.path || e.command || '—';
+                            const isNew = lastSeenTimestamp && e.timestamp > lastSeenTimestamp;
+                            return `<div class="event-item ${isNew ? 'event-new' : ''}">
+                            <span class="event-ts">${ts}</span>
+                            <span class="ev-badge ${isSSH ? 'ev-ssh' : 'ev-web'}">${e.service}</span>
+                            <span class="event-ip">${e.ip || '—'}</span>
+                            <span style="color:var(--text-dim);font-size:0.78rem">${e.username || '—'}</span>
+                            <span class="event-val" title="${payload}">${payload}</span>
+                        </div>`;
+                        }).join('');
+                        lastSeenTimestamp = latest;
+                    }
+                }
+
+                document.getElementById('last-refresh').textContent = new Date().toLocaleTimeString('en-GB');
+            } catch (err) { console.error('Refresh failed:', err); }
+        }
+
+        refresh();
+        setInterval(refresh, 500); // 500ms polling for virtually instant updates in video
+    </script>
+
+</body>
+
+</html>

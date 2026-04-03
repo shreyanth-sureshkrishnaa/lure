@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lure — SSH Intelligence</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bg: #030712;
+            --sidebar: #09090b;
+            --surface: rgba(24, 24, 27, 0.7);
+            --border: rgba(39, 39, 42, 0.9);
+            --border-bright: rgba(63, 63, 70, 0.8);
+            --accent: #3b82f6;
+            --accent-dim: rgba(59, 130, 246, 0.12);
+            --accent-glow: rgba(59, 130, 246, 0.2);
+            --text: #f4f4f5;
+            --text-dim: #a1a1aa;
+            --text-muted: #52525b;
+            --red: #ef4444;
+            --red-dim: rgba(239, 68, 68, 0.12);
+            --green: #10b981;
+            --green-dim: rgba(16, 185, 129, 0.12);
+            --amber: #f59e0b;
+            --amber-dim: rgba(245, 158, 11, 0.12);
+            --purple: #8b5cf6;
+            --purple-dim: rgba(139, 92, 246, 0.12);
+            --mono: 'JetBrains Mono', monospace;
+            --sidebar-w: 260px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            min-height: 100vh;
+        }
+
+        aside {
+            width: var(--sidebar-w);
+            background: var(--sidebar);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem 1.25rem;
+            position: fixed;
+            height: 100vh;
+            z-index: 100;
+            overflow-y: auto;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin-bottom: 2rem;
+            padding-bottom: 1.25rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: rgba(239, 68, 68, 0.12);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        .logo-dot {
+            color: var(--red);
+        }
+
+        .nav-section {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            margin: 1.25rem 0 0.5rem 0.5rem;
+        }
+
+        nav {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            flex: 1;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            padding: 0.65rem 0.85rem;
+            border-radius: 8px;
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: all 0.15s ease;
+            position: relative;
+        }
+
+        .nav-item svg {
+            opacity: 0.7;
+            flex-shrink: 0;
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text);
+        }
+
+        .nav-item:hover svg {
+            opacity: 1;
+        }
+
+        .nav-item.active {
+            background: var(--accent-dim);
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .nav-item.active svg {
+            opacity: 1;
+        }
+
+        .nav-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 20%;
+            bottom: 20%;
+            width: 3px;
+            background: var(--accent);
+            border-radius: 0 2px 2px 0;
+        }
+
+        .sidebar-footer {
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .status-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+        }
+
+        .pulse {
+            width: 7px;
+            height: 7px;
+            background: var(--green);
+            border-radius: 50%;
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+            animation: pulse-green 2.5s infinite;
+            flex-shrink: 0;
+        }
+
+        @keyframes pulse-green {
+            0% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7)
+            }
+
+            70% {
+                transform: scale(1);
+                box-shadow: 0 0 0 8px rgba(16, 185, 129, 0)
+            }
+
+            100% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0)
+            }
+        }
+
+        main {
+            flex: 1;
+            margin-left: var(--sidebar-w);
+            padding: 2rem 2.5rem;
+        }
+
+        .page-header {
+            margin-bottom: 2rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .page-header h1 {
+            font-size: 1.65rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .page-header p {
+            color: var(--text-dim);
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+
+        .metrics-strip {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.25rem;
+            backdrop-filter: blur(16px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            border-radius: 12px 12px 0 0;
+        }
+
+        .sc-total::after {
+            background: linear-gradient(90deg, var(--accent), #60a5fa);
+        }
+
+        .sc-ips::after {
+            background: linear-gradient(90deg, var(--purple), var(--accent));
+        }
+
+        .sc-users::after {
+            background: linear-gradient(90deg, var(--amber), #fcd34d);
+        }
+
+        .sc-cmds::after {
+            background: linear-gradient(90deg, var(--green), #34d399);
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-bottom: 0.4rem;
+        }
+
+        .stat-value {
+            font-size: 1.65rem;
+            font-weight: 700;
+            font-family: var(--mono);
+            line-height: 1;
+            margin-bottom: 0.3rem;
+        }
+
+        .stat-sub {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-family: var(--mono);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .grid-1-full {
+            margin-bottom: 1rem;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            backdrop-filter: blur(12px);
+            transition: border-color 0.2s;
+        }
+
+        .card:hover {
+            border-color: var(--border-bright);
+        }
+
+        .card-title {
+            font-size: 0.78rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-dim);
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .chart-wrap {
+            position: relative;
+            height: 220px;
+        }
+
+        .chart-wrap-sm {
+            position: relative;
+            height: 180px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            text-align: left;
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 0.5rem 0.4rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 0.65rem 0.4rem;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.82rem;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.015);
+        }
+
+        .mono-blue {
+            font-family: var(--mono);
+            color: var(--accent);
+            font-size: 0.78rem;
+        }
+
+        .mono-dim {
+            font-family: var(--mono);
+            color: var(--text-dim);
+            font-size: 0.78rem;
+        }
+
+        .taxonomy-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.75rem;
+            margin-top: 0.5rem;
+        }
+
+        .tax-box {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            padding: 0.875rem;
+            border: 1px solid var(--border);
+            text-align: center;
+        }
+
+        .tax-label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 0.4rem;
+        }
+
+        .tax-value {
+            font-size: 1.35rem;
+            font-weight: 700;
+            font-family: var(--mono);
+        }
+
+        .tax-recon .tax-value {
+            color: var(--accent);
+        }
+
+        .tax-privesc .tax-value {
+            color: var(--red);
+        }
+
+        .tax-lateral .tax-value {
+            color: var(--purple);
+        }
+
+        .tax-exfil .tax-value {
+            color: var(--amber);
+        }
+
+        .tax-other .tax-value {
+            color: var(--text-dim);
+        }
+
+        .fact-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.85rem;
+            margin-top: 0.5rem;
+        }
+
+        .fact-box {
+            background: rgba(59, 130, 246, 0.04);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid rgba(59, 130, 246, 0.1);
+            font-size: 0.82rem;
+            color: var(--text-dim);
+            line-height: 1.5;
+        }
+
+        .fact-box b {
+            color: var(--accent);
+            display: block;
+            margin-bottom: 0.25rem;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 2.5rem 1rem;
+            color: var(--text-muted);
+        }
+
+        .empty-icon {
+            font-size: 1.75rem;
+            margin-bottom: 0.4rem;
+            opacity: 0.4;
+        }
+
+        .empty-text {
+            font-size: 0.82rem;
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-bright);
+            border-radius: 3px;
+        }
+
+        @media (max-width: 1024px) {
+            :root {
+                --sidebar-w: 72px;
+            }
+
+            .logo span,
+            .nav-item span,
+            .nav-section,
+            .sidebar-footer span {
+                display: none;
+            }
+
+            .logo {
+                justify-content: center;
+                gap: 0;
+            }
+
+            .nav-item {
+                justify-content: center;
+                padding: 0.75rem;
+            }
+
+            .nav-item::before {
+                display: none;
+            }
+
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+
+            .metrics-strip {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .taxonomy-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .fact-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <aside>
+        <div class="logo">
+            <div class="logo-icon">🕷</div>
+            <span>LURE<span class="logo-dot">.</span></span>
+        </div>
+        <nav>
+            <div class="nav-section">Core</div>
+            <a href="/" class="nav-item">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7" />
+                    <rect x="14" y="3" width="7" height="7" />
+                    <rect x="14" y="14" width="7" height="7" />
+                    <rect x="3" y="14" width="7" height="7" />
+                </svg>
+                <span>Overview</span>
+            </a>
+            <div class="nav-section">Analytics</div>
+            <a href="/stats/ssh" class="nav-item active">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="2" width="20" height="8" rx="2" />
+                    <rect x="2" y="14" width="20" height="8" rx="2" />
+                    <line x1="6" y1="6" x2="6.01" y2="6" />
+                    <line x1="6" y1="18" x2="6.01" y2="18" />
+                </svg>
+                <span>SSH Intelligence</span>
+            </a>
+            <a href="/stats/http" class="nav-item">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="2" y1="12" x2="22" y2="12" />
+                    <path
+                        d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                </svg>
+                <span>Web Intelligence</span>
+            </a>
+            <a href="/logs" class="nav-item">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="16" y1="13" x2="8" y2="13" />
+                    <line x1="16" y1="17" x2="8" y2="17" />
+                </svg>
+                <span>Log Explorer</span>
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="status-row">
+                <div class="pulse"></div><span>Sensors Active</span>
+            </div>
+        </div>
+    </aside>
+
+    <main>
+        <div class="page-header">
+            <h1>SSH Vector Analysis</h1>
+            <p>Brute-force patterns, shell telemetry, command taxonomy, and temporal attack distribution</p>
+        </div>
+
+        <section class="metrics-strip">
+            <div class="stat-card sc-total">
+                <div class="stat-label">Total SSH Events</div>
+                <div class="stat-value" id="m-total">—</div>
+                <div class="stat-sub">all captures</div>
+            </div>
+            <div class="stat-card sc-ips">
+                <div class="stat-label">Unique Source IPs</div>
+                <div class="stat-value" id="m-ips">—</div>
+                <div class="stat-sub">distinct hosts</div>
+            </div>
+            <div class="stat-card sc-users">
+                <div class="stat-label">Targeted Usernames</div>
+                <div class="stat-value" id="m-users">—</div>
+                <div class="stat-sub">distinct identities</div>
+            </div>
+            <div class="stat-card sc-cmds">
+                <div class="stat-label">Commands Captured</div>
+                <div class="stat-value" id="m-cmds">—</div>
+                <div class="stat-sub">post-auth telemetry</div>
+            </div>
+        </section>
+
+        <!-- Charts -->
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title">Top Targeted Usernames</div>
+                <div class="chart-wrap">
+                    <canvas id="users-chart"></canvas>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">Top Attempted Passwords</div>
+                <div class="chart-wrap">
+                    <canvas id="pw-chart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title">Attack Timeline (hourly)</div>
+                <div class="chart-wrap-sm">
+                    <canvas id="timeline-chart"></canvas>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">Top Source IPs</div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>IP Address</th>
+                            <th>Events</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ips-body">
+                        <tr>
+                            <td colspan="2" style="color:var(--text-muted);padding:1.5rem;text-align:center">Loading…
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Command Taxonomy -->
+        <div class="card grid-1-full">
+            <div class="card-title">Command Taxonomy</div>
+            <div class="taxonomy-grid" id="taxonomy-grid">
+                <div class="tax-box tax-recon">
+                    <div class="tax-label">Reconnaissance</div>
+                    <div class="tax-value" id="tax-recon">—</div>
+                </div>
+                <div class="tax-box tax-privesc">
+                    <div class="tax-label">Priv Escalation</div>
+                    <div class="tax-value" id="tax-privesc">—</div>
+                </div>
+                <div class="tax-box tax-lateral">
+                    <div class="tax-label">Lateral Movement</div>
+                    <div class="tax-value" id="tax-lateral">—</div>
+                </div>
+                <div class="tax-box tax-exfil">
+                    <div class="tax-label">Exfiltration</div>
+                    <div class="tax-value" id="tax-exfil">—</div>
+                </div>
+                <div class="tax-box tax-other">
+                    <div class="tax-label">Other</div>
+                    <div class="tax-value" id="tax-other">—</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Post-Auth Commands -->
+        <div class="card grid-1-full">
+            <div class="card-title">Post-Auth Command Capture</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Command</th>
+                        <th style="text-align:right">Count</th>
+                    </tr>
+                </thead>
+                <tbody id="cmd-body">
+                    <tr>
+                        <td colspan="2" style="color:var(--text-muted);padding:1.5rem;text-align:center">Loading…</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </main>
+
+    <script>
+        Chart.defaults.color = '#52525b';
+        Chart.defaults.font.family = "'JetBrains Mono', monospace";
+        Chart.defaults.font.size = 10;
+
+        const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#f97316', '#84cc16', '#ec4899', '#14b8a6'];
+
+        const usersChart = new Chart(document.getElementById('users-chart').getContext('2d'), {
+            type: 'bar',
+            data: { labels: [], datasets: [{ data: [], backgroundColor: COLORS, borderWidth: 0, borderRadius: 4 }] },
+            options: {
+                responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+                plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0f0f11', borderColor: 'rgba(63,63,70,0.8)', borderWidth: 1, titleColor: '#f4f4f5', bodyColor: '#a1a1aa', padding: 8 } },
+                scales: {
+                    x: { grid: { color: 'rgba(39,39,42,0.5)' }, ticks: { color: '#52525b' }, beginAtZero: true },
+                    y: { grid: { display: false }, ticks: { color: '#a1a1aa', font: { size: 10 } } }
+                }
+            }
+        });
+
+        const pwChart = new Chart(document.getElementById('pw-chart').getContext('2d'), {
+            type: 'bar',
+            data: { labels: [], datasets: [{ data: [], backgroundColor: COLORS.map(c => c + 'bb'), borderWidth: 0, borderRadius: 4 }] },
+            options: {
+                responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+                plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0f0f11', borderColor: 'rgba(63,63,70,0.8)', borderWidth: 1, padding: 8 } },
+                scales: {
+                    x: { grid: { color: 'rgba(39,39,42,0.5)' }, ticks: { color: '#52525b' }, beginAtZero: true },
+                    y: { grid: { display: false }, ticks: { color: '#a1a1aa', font: { size: 10 } } }
+                }
+            }
+        });
+
+        const tlChart = new Chart(document.getElementById('timeline-chart').getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{ label: 'SSH Events', data: [], borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.1)', fill: true, tension: 0.4, borderWidth: 2, pointRadius: 0 }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0f0f11', borderColor: 'rgba(63,63,70,0.8)', borderWidth: 1, padding: 8 } },
+                scales: {
+                    x: { grid: { color: 'rgba(39,39,42,0.5)' }, ticks: { color: '#52525b', maxTicksLimit: 8 } },
+                    y: { grid: { color: 'rgba(39,39,42,0.5)' }, ticks: { color: '#52525b' }, beginAtZero: true }
+                }
+            }
+        });
+
+        function fmtHour(iso) { const p = iso.split('T'); return p.length === 2 ? p[0].slice(5) + ' ' + p[1] + ':00' : iso; }
+
+        async function load() {
+            const res = await fetch('/api/stats/SSH');
+            const d = await res.json();
+
+            document.getElementById('m-total').textContent = d.count.toLocaleString();
+            document.getElementById('m-ips').textContent = d.top_ips.length;
+            document.getElementById('m-users').textContent = d.top_users.length;
+            document.getElementById('m-cmds').textContent = d.commands.length;
+
+            // Charts
+            const topUsers = d.top_users.slice(0, 10);
+            usersChart.data.labels = topUsers.map(u => u.user);
+            usersChart.data.datasets[0].data = topUsers.map(u => u.count);
+            usersChart.update();
+
+            const topPws = d.top_passwords.slice(0, 10);
+            pwChart.data.labels = topPws.map(p => p.password || '(empty)');
+            pwChart.data.datasets[0].data = topPws.map(p => p.count);
+            pwChart.update();
+
+            if (d.timeline && d.timeline.length > 0) {
+                tlChart.data.labels = d.timeline.map(t => fmtHour(t.hour));
+                tlChart.data.datasets[0].data = d.timeline.map(t => t.count);
+                tlChart.update('none');
+            }
+
+            // IPs table
+            document.getElementById('ips-body').innerHTML = d.top_ips.length === 0
+                ? '<tr><td colspan="2"><div class="empty-state"><div class="empty-icon">📡</div><div class="empty-text">No SSH events yet.</div></div></td></tr>'
+                : d.top_ips.map(i => `<tr><td class="mono-blue">${i.ip}</td><td style="font-family:var(--mono);color:var(--text-dim)">${i.count}</td></tr>`).join('');
+
+            // Taxonomy
+            const t = d.cmd_taxonomy || {};
+            ['recon', 'privesc', 'lateral', 'exfil', 'other'].forEach(k => {
+                const el = document.getElementById('tax-' + k);
+                if (el) el.textContent = (t[k] || 0).toLocaleString();
+            });
+
+            // Commands
+            document.getElementById('cmd-body').innerHTML = d.commands.length === 0
+                ? '<tr><td colspan="2"><div class="empty-state"><div class="empty-icon">⌨</div><div class="empty-text">No post-auth commands captured yet.</div></div></td></tr>'
+                : d.commands.map(c => `<tr><td><code style="font-family:var(--mono);color:var(--text);font-size:0.78rem">${c.command}</code></td><td style="text-align:right;font-family:var(--mono);color:var(--text-muted)">${c.count}</td></tr>`).join('');
+        }
+
+        load();
+        setInterval(load, 15000);
+    </script>
+</body>
+
+</html>

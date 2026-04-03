@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lure — Log Explorer</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet" />
+    <style>
+        :root {
+            --bg: #030712;
+            --sidebar: #09090b;
+            --surface: rgba(24, 24, 27, 0.7);
+            --border: rgba(39, 39, 42, 0.9);
+            --border-bright: rgba(63, 63, 70, 0.8);
+            --accent: #3b82f6;
+            --accent-dim: rgba(59, 130, 246, 0.12);
+            --text: #f4f4f5;
+            --text-dim: #a1a1aa;
+            --text-muted: #52525b;
+            --red: #ef4444;
+            --green: #10b981;
+            --amber: #f59e0b;
+            --green-dim: rgba(16, 185, 129, 0.12);
+            --mono: 'JetBrains Mono', monospace;
+            --sidebar-w: 260px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            min-height: 100vh;
+        }
+
+        aside {
+            width: var(--sidebar-w);
+            background: var(--sidebar);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem 1.25rem;
+            position: fixed;
+            height: 100vh;
+            z-index: 100;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin-bottom: 2rem;
+            padding-bottom: 1.25rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: rgba(239, 68, 68, 0.12);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        .logo-dot {
+            color: var(--red);
+        }
+
+        .nav-section {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            margin: 1.25rem 0 0.5rem 0.5rem;
+        }
+
+        nav {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            flex: 1;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            padding: 0.65rem 0.85rem;
+            border-radius: 8px;
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: all 0.15s ease;
+            position: relative;
+        }
+
+        .nav-item svg {
+            opacity: 0.7;
+            flex-shrink: 0;
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text);
+        }
+
+        .nav-item.active {
+            background: var(--accent-dim);
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .nav-item.active svg {
+            opacity: 1;
+        }
+
+        .nav-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 20%;
+            bottom: 20%;
+            width: 3px;
+            background: var(--accent);
+            border-radius: 0 2px 2px 0;
+        }
+
+        .sidebar-footer {
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .status-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+        }
+
+        .pulse {
+            width: 7px;
+            height: 7px;
+            background: var(--green);
+            border-radius: 50%;
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+            animation: pulse-green 2.5s infinite;
+            flex-shrink: 0;
+        }
+
+        @keyframes pulse-green {
+            0% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7)
+            }
+
+            70% {
+                transform: scale(1);
+                box-shadow: 0 0 0 8px rgba(16, 185, 129, 0)
+            }
+
+            100% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0)
+            }
+        }
+
+        main {
+            flex: 1;
+            margin-left: var(--sidebar-w);
+            padding: 2rem 2.5rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .page-header {
+            margin-bottom: 1.5rem;
+            padding-bottom: 1.25rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .page-header h1 {
+            font-size: 1.65rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .page-header p {
+            color: var(--text-dim);
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .search-wrap {
+            flex: 1;
+            min-width: 220px;
+            position: relative;
+        }
+
+        .search-wrap svg {
+            position: absolute;
+            left: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        input[type="text"],
+        select {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 0.82rem;
+            padding: 0.55rem 0.85rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding-left: 2.25rem;
+        }
+
+        input[type="text"]::placeholder {
+            color: var(--text-muted);
+        }
+
+        input[type="text"]:focus,
+        select:focus {
+            border-color: var(--accent);
+        }
+
+        select {
+            cursor: pointer;
+            min-width: 120px;
+        }
+
+        select option {
+            background: #1a1a1f;
+        }
+
+        .btn {
+            padding: 0.55rem 1rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: #2563eb;
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--text-dim);
+            border: 1px solid var(--border);
+        }
+
+        .btn-ghost:hover {
+            color: var(--text);
+            border-color: var(--border-bright);
+        }
+
+        .btn-export {
+            background: var(--green);
+            color: #fff;
+        }
+
+        .btn-export:hover {
+            background: #059669;
+        }
+
+        /* Stats strip */
+        .log-stats {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .log-stat {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.6rem 0.9rem;
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            font-family: var(--mono);
+        }
+
+        .log-stat span {
+            color: var(--text);
+            font-weight: 600;
+            margin-left: 0.3rem;
+        }
+
+        /* Table */
+        .table-wrap {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            flex: 1;
+        }
+
+        .table-scroll {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: var(--mono);
+            font-size: 0.78rem;
+        }
+
+        thead {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        th {
+            text-align: left;
+            padding: 0.7rem 0.85rem;
+            background: rgba(24, 24, 27, 0.95);
+            border-bottom: 1px solid var(--border);
+            font-size: 0.63rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            white-space: nowrap;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        th:hover {
+            color: var(--text-dim);
+        }
+
+        th.sort-asc::after {
+            content: ' ↑';
+            color: var(--accent);
+        }
+
+        th.sort-desc::after {
+            content: ' ↓';
+            color: var(--accent);
+        }
+
+        td {
+            padding: 0.6rem 0.85rem;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-dim);
+            white-space: nowrap;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.018);
+        }
+
+        .ev-ssh {
+            padding: 1px 7px;
+            border-radius: 4px;
+            font-size: 0.62rem;
+            font-weight: 700;
+            background: rgba(59, 130, 246, 0.12);
+            color: #3b82f6;
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+
+        .ev-web {
+            padding: 1px 7px;
+            border-radius: 4px;
+            font-size: 0.62rem;
+            font-weight: 700;
+            background: rgba(16, 185, 129, 0.12);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .ip-cell {
+            color: var(--accent);
+        }
+
+        .ts-cell {
+            color: var(--text-muted);
+            font-size: 0.73rem;
+        }
+
+        .payload-cell {
+            max-width: 280px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: var(--text-muted);
+        }
+
+        /* Pagination */
+        .pagination {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 1rem 1.25rem;
+            border-top: 1px solid var(--border);
+            background: rgba(24, 24, 27, 0.4);
+        }
+
+        .page-btn {
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-dim);
+            cursor: pointer;
+            font-size: 0.78rem;
+            transition: all 0.15s;
+            font-family: var(--mono);
+        }
+
+        .page-btn:hover {
+            border-color: var(--border-bright);
+            color: var(--text);
+        }
+
+        .page-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        .page-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .page-info {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-family: var(--mono);
+            margin: 0 0.5rem;
+        }
+
+        /* Empty */
+        .empty-full {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 4rem;
+            color: var(--text-muted);
+            gap: 0.5rem;
+        }
+
+        .empty-icon {
+            font-size: 2.5rem;
+            opacity: 0.3;
+        }
+
+        .empty-text {
+            font-size: 0.875rem;
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-bright);
+            border-radius: 3px;
+        }
+
+        @media (max-width: 1024px) {
+            :root {
+                --sidebar-w: 72px;
+            }
+
+            .logo span,
+            .nav-item span,
+            .nav-section,
+            .sidebar-footer span {
+                display: none;
+            }
+
+            .logo {
+                justify-content: center;
+                gap: 0;
+            }
+
+            .nav-item {
+                justify-content: center;
+                padding: 0.75rem;
+            }
+
+            .nav-item::before {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <aside>
+        <div class="logo">
+            <div class="logo-icon">🕷</div>
+            <span>LURE<span class="logo-dot">.</span></span>
+        </div>
+        <nav>
+            <div class="nav-section">Core</div>
+            <a href="/" class="nav-item">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7" />
+                    <rect x="14" y="3" width="7" height="7" />
+                    <rect x="14" y="14" width="7" height="7" />
+                    <rect x="3" y="14" width="7" height="7" />
+                </svg>
+                <span>Overview</span>
+            </a>
+            <div class="nav-section">Analytics</div>
+            <a href="/stats/ssh" class="nav-item">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="2" width="20" height="8" rx="2" />
+                    <rect x="2" y="14" width="20" height="8" rx="2" />
+                    <line x1="6" y1="6" x2="6.01" y2="6" />
+                    <line x1="6" y1="18" x2="6.01" y2="18" />
+                </svg>
+                <span>SSH Intelligence</span>
+            </a>
+            <a href="/stats/http" class="nav-item">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="2" y1="12" x2="22" y2="12" />
+                    <path
+                        d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                </svg>
+                <span>Web Intelligence</span>
+            </a>
+            <a href="/logs" class="nav-item active">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="16" y1="13" x2="8" y2="13" />
+                    <line x1="16" y1="17" x2="8" y2="17" />
+                </svg>
+                <span>Log Explorer</span>
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="status-row">
+                <div class="pulse"></div><span>Sensors Active</span>
+            </div>
+        </div>
+    </aside>
+
+    <main>
+        <div class="page-header">
+            <div>
+                <h1>Log Explorer</h1>
+                <p>Search, filter, and paginate through all captured honeypot events</p>
+            </div>
+            <a href="/api/export" class="btn btn-export" download="lure_events.jsonl">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                Export JSONL
+            </a>
+        </div>
+
+        <div class="controls">
+            <div class="search-wrap">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input type="text" id="search-input" placeholder="Search IP, user, password, path, command…" />
+            </div>
+            <select id="service-filter">
+                <option value="">All Services</option>
+                <option value="SSH">SSH</option>
+                <option value="HTTP">HTTP</option>
+            </select>
+            <select id="per-page">
+                <option value="25">25 / page</option>
+                <option value="50" selected>50 / page</option>
+                <option value="100">100 / page</option>
+            </select>
+            <button class="btn btn-primary" onclick="doSearch()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                Search
+            </button>
+            <button class="btn btn-ghost" onclick="clearSearch()">Clear</button>
+        </div>
+
+        <div class="log-stats" id="log-stats">
+            <div class="log-stat">Total <span id="stat-total">—</span></div>
+            <div class="log-stat">SSH <span id="stat-ssh">—</span></div>
+            <div class="log-stat">HTTP <span id="stat-http">—</span></div>
+            <div class="log-stat">Showing <span id="stat-showing">—</span></div>
+            <div class="log-stat">Page <span id="stat-page">—</span></div>
+        </div>
+
+        <div class="table-wrap">
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Service</th>
+                            <th>Source IP</th>
+                            <th>Username</th>
+                            <th>Password / Path / Command</th>
+                            <th>Event Type</th>
+                        </tr>
+                    </thead>
+                    <tbody id="log-body">
+                        <tr>
+                            <td colspan="6">
+                                <div class="empty-full">
+                                    <div class="empty-icon">⏳</div>
+                                    <div class="empty-text">Loading events…</div>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="pagination" id="pagination-bar">
+                <button class="page-btn" id="btn-prev" onclick="prevPage()" disabled>&#8592;</button>
+                <div id="page-buttons"></div>
+                <button class="page-btn" id="btn-next" onclick="nextPage()">&#8594;</button>
+                <span class="page-info" id="page-info"></span>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let currentPage = 1;
+        let totalPages = 1;
+        let totalEvents = 0;
+        let currentQuery = '';
+        let currentService = '';
+        let currentPer = 50;
+
+        function escapeHtml(s) {
+            if (!s) return '—';
+            return String(s)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        async function loadPage(page) {
+            const q = encodeURIComponent(currentQuery);
+            const svc = encodeURIComponent(currentService);
+            const per = currentPer;
+            const url = `/api/events?page=${page}&per=${per}&q=${q}&service=${svc}`;
+
+            try {
+                const res = await fetch(url);
+                const d = await res.json();
+
+                totalEvents = d.total;
+                totalPages = Math.max(1, Math.ceil(d.total / per));
+                currentPage = d.page;
+
+                // Stats
+                document.getElementById('stat-total').textContent = d.total.toLocaleString();
+                document.getElementById('stat-showing').textContent = d.events.length;
+                document.getElementById('stat-page').textContent = `${d.page} / ${totalPages}`;
+
+                // Render rows
+                const body = document.getElementById('log-body');
+                if (d.events.length === 0) {
+                    body.innerHTML = `<tr><td colspan="6"><div class="empty-full"><div class="empty-icon">📭</div><div class="empty-text">No events match your query.</div></div></td></tr>`;
+                } else {
+                    body.innerHTML = d.events.map(e => {
+                        const ts = (e.timestamp || '').replace('T', ' ').slice(0, 19);
+                        const isSSH = e.service === 'SSH';
+                        const payload = escapeHtml(e.password || e.path || e.command || '');
+                        const evType = escapeHtml(e.event_type || (isSSH ? 'Auth Attempt' : 'Probe'));
+                        return `<tr>
+                        <td class="ts-cell">${ts}</td>
+                        <td><span class="${isSSH ? 'ev-ssh' : 'ev-web'}">${e.service}</span></td>
+                        <td class="ip-cell">${escapeHtml(e.ip)}</td>
+                        <td style="color:var(--text-dim)">${escapeHtml(e.username)}</td>
+                        <td class="payload-cell" title="${payload}">${payload}</td>
+                        <td style="color:var(--text-muted);font-size:0.72rem">${evType}</td>
+                    </tr>`;
+                    }).join('');
+                }
+
+                // Pagination
+                renderPagination();
+            } catch (err) { console.error('Load failed:', err); }
+        }
+
+        async function loadStats() {
+            const res = await fetch('/api/data');
+            const d = await res.json();
+            document.getElementById('stat-ssh').textContent = d.metrics.ssh_hits.toLocaleString();
+            document.getElementById('stat-http').textContent = d.metrics.web_hits.toLocaleString();
+        }
+
+        function renderPagination() {
+            const bar = document.getElementById('page-buttons');
+            const btnPrev = document.getElementById('btn-prev');
+            const btnNext = document.getElementById('btn-next');
+
+            btnPrev.disabled = currentPage <= 1;
+            btnNext.disabled = currentPage >= totalPages;
+
+            // Show up to 7 page buttons
+            const pages = [];
+            if (totalPages <= 7) {
+                for (let i = 1; i <= totalPages; i++) pages.push(i);
+            } else {
+                pages.push(1);
+                if (currentPage > 3) pages.push('…');
+                for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) pages.push(i);
+                if (currentPage < totalPages - 2) pages.push('…');
+                pages.push(totalPages);
+            }
+
+            bar.innerHTML = pages.map(p => {
+                if (p === '…') return `<span class="page-info">…</span>`;
+                return `<button class="page-btn ${p === currentPage ? 'active' : ''}" onclick="goPage(${p})">${p}</button>`;
+            }).join('');
+
+            document.getElementById('page-info').textContent = `${((currentPage - 1) * currentPer) + 1}–${Math.min(currentPage * currentPer, totalEvents)} of ${totalEvents.toLocaleString()}`;
+        }
+
+        function goPage(p) { loadPage(p); }
+        function prevPage() { if (currentPage > 1) loadPage(currentPage - 1); }
+        function nextPage() { if (currentPage < totalPages) loadPage(currentPage + 1); }
+
+        function doSearch() {
+            currentQuery = document.getElementById('search-input').value;
+            currentService = document.getElementById('service-filter').value;
+            currentPer = parseInt(document.getElementById('per-page').value);
+            currentPage = 1;
+            loadPage(1);
+        }
+
+        function clearSearch() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('service-filter').value = '';
+            currentQuery = ''; currentService = ''; currentPage = 1;
+            loadPage(1);
+        }
+
+        document.getElementById('search-input').addEventListener('keydown', e => {
+            if (e.key === 'Enter') doSearch();
+        });
+
+        loadStats();
+        loadPage(1);
+        setInterval(() => loadPage(currentPage), 15000);
+    </script>
+</body>
+
+</html>

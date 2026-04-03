@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>403 Forbidden — AcmeCorp Security Gateway</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #0d1117;
+            --surface: #161b22;
+            --border: #30363d;
+            --danger: #f85149;
+            --text: #e6edf3;
+            --muted: #8b949e;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 560px;
+            text-align: center;
+        }
+
+        .code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 5rem;
+            font-weight: 500;
+            color: var(--danger);
+            letter-spacing: -4px;
+            line-height: 1;
+            margin-bottom: 0.5rem;
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+        }
+
+        p {
+            font-size: 0.9rem;
+            color: var(--muted);
+            line-height: 1.6;
+            margin-bottom: 1.5rem;
+        }
+
+        .log-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1rem 1.25rem;
+            text-align: left;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--muted);
+            line-height: 1.7;
+        }
+
+        .log-box .red {
+            color: var(--danger);
+        }
+
+        .log-box .green {
+            color: #3fb950;
+        }
+
+        .log-box .blue {
+            color: #60a5fa;
+        }
+
+        .back {
+            display: inline-block;
+            margin-top: 2rem;
+            color: #60a5fa;
+            font-size: 0.82rem;
+            text-decoration: none;
+        }
+
+        .back:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="code">403</div>
+        <h1>Access Denied</h1>
+        <p>
+            You do not have permission to access this resource.<br />
+            This incident has been <strong style="color:var(--danger)">logged and reported</strong> to the AcmeCorp
+            Security Operations Center.
+        </p>
+        <div class="log-box">
+            <span class="red">[SECURITY ALERT]</span> Unauthorized access attempt detected<br />
+            <span class="blue">Resource :</span> /admin<br />
+            <span class="blue">Protocol :</span> HTTPS/1.1<br />
+            <span class="blue">Auth Status :</span> <span class="red">FAILED</span><br />
+            <span class="blue">Action :</span> <span class="red">BLOCKED — SOC notified</span><br />
+            <span class="green">Ref ID :</span> SOC-{{ range(10000,99999) | random if range is defined else "48271" }}
+        </div>
+        <a class="back" href="/login">&larr; Return to Login</a>
+    </div>
+</body>
+
+</html>

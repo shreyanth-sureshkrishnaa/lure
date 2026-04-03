@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AcmeCorp — Employee Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d1117;
+      --surface:   #161b22;
+      --border:    #30363d;
+      --accent:    #2563eb;
+      --accent-h:  #1d4ed8;
+      --text:      #e6edf3;
+      --muted:     #8b949e;
+      --danger:    #f85149;
+      --success:   #3fb950;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    /* Header bar */
+    .top-bar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 52px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 2rem;
+      gap: 0.75rem;
+      z-index: 10;
+    }
+    .top-bar .logo {
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: -0.5px;
+      color: var(--text);
+    }
+    .top-bar .logo span { color: var(--accent); }
+    .badge {
+      font-size: 0.65rem;
+      font-weight: 500;
+      background: rgba(37,99,235,0.18);
+      color: #60a5fa;
+      border: 1px solid rgba(37,99,235,0.35);
+      border-radius: 4px;
+      padding: 2px 7px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .status-dot {
+      margin-left: auto;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 6px var(--success);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2.5rem 2.75rem;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.5);
+      animation: slideUp .4s ease;
+    }
+    @keyframes slideUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:none} }
+
+    .card-title {
+      font-size: 1.3rem;
+      font-weight: 600;
+      letter-spacing: -0.4px;
+      margin-bottom: 0.25rem;
+    }
+    .card-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 2rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 0.45rem;
+    }
+    .field { margin-bottom: 1.25rem; }
+
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.93rem;
+      padding: 0.65rem 0.9rem;
+      transition: border-color .2s, box-shadow .2s;
+      outline: none;
+    }
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37,99,235,.25);
+    }
+
+    .alert {
+      background: rgba(248,81,73,.12);
+      border: 1px solid rgba(248,81,73,.35);
+      border-radius: 8px;
+      color: var(--danger);
+      font-size: 0.82rem;
+      padding: 0.6rem 0.9rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    button[type="submit"] {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.93rem;
+      font-weight: 500;
+      padding: 0.72rem;
+      cursor: pointer;
+      transition: background .2s, transform .1s;
+    }
+    button[type="submit"]:hover  { background: var(--accent-h); }
+    button[type="submit"]:active { transform: scale(0.98); }
+
+    .footer {
+      margin-top: 2rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-align: center;
+    }
+    .footer a { color: var(--muted); text-decoration: underline; }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 1.5rem 0;
+    }
+    .sso-row {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .sso-row a { color: #60a5fa; text-decoration: none; }
+    .sso-row a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+  <!-- Top navigation bar -->
+  <div class="top-bar">
+    <div class="logo">Acme<span>Corp</span></div>
+    <span class="badge">Internal</span>
+    <div class="status-dot" title="Systems Operational"></div>
+  </div>
+
+  <!-- Login card -->
+  <div class="card">
+    <div class="card-title">Welcome back</div>
+    <div class="card-sub">Sign in to your employee account</div>
+
+    {% if status == 'invalid' %}
+    <div class="alert">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm.75 3.75a.75.75 0 00-1.5 0v4a.75.75 0 001.5 0v-4zm-.75 6a.75.75 0 100 1.5.75.75 0 000-1.5z"/></svg>
+      Invalid username or password. Please try again.
+    </div>
+    {% endif %}
+
+    <form method="POST" action="/login" autocomplete="off">
+      <div class="field">
+        <label for="username">Username / Email</label>
+        <input id="username" name="username" type="text" placeholder="you@acmecorp.internal" required autofocus />
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" placeholder="••••••••" required />
+      </div>
+      <button type="submit">Sign In</button>
+    </form>
+
+    <div class="divider"></div>
+    <div class="sso-row">
+      Using SSO? <a href="#">Sign in with Okta</a>
+    </div>
+  </div>
+
+  <div class="footer">
+    &copy; 2024 AcmeCorp Inc. &nbsp;·&nbsp;
+    <a href="#">Privacy Policy</a> &nbsp;·&nbsp;
+    <a href="#">IT Support</a>
+  </div>
+
+</body>
+</html>

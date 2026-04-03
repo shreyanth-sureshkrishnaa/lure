@@ -1,0 +1,53 @@
+services:
+
+  ssh-sensor:
+    build:
+      context: ./ssh-sensor
+      dockerfile: Dockerfile
+    container_name: lure-ssh-sensor
+    restart: unless-stopped
+    ports:
+      - "2222:2222"
+    volumes:
+      - logs:/app/logs
+    environment:
+      - SSH_PORT=2222
+    networks:
+      - lure-net
+
+  web-sensor:
+    build:
+      context: ./web-sensor
+      dockerfile: Dockerfile
+    container_name: lure-web-sensor
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - logs:/app/logs
+    networks:
+      - lure-net
+
+  dashboard:
+    build:
+      context: ./dashboard
+      dockerfile: Dockerfile
+    container_name: lure-dashboard
+    restart: unless-stopped
+    ports:
+      - "8501:8501"
+    volumes:
+      - logs:/app/logs
+    depends_on:
+      - ssh-sensor
+      - web-sensor
+    networks:
+      - lure-net
+
+volumes:
+  logs:
+    driver: local
+
+networks:
+  lure-net:
+    driver: bridge
